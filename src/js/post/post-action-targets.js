@@ -74,7 +74,13 @@ const postActionTargets = Object.freeze(
             if (isShareIcon(icon)) return 'share';
             const label = icon.getAttribute('aria-label');
             const path = icon.querySelector('path')?.getAttribute('d') ?? '';
-            if (['Like', 'Unlike'].includes(label) || path.startsWith('M16.792 3.904')) return 'like';
+            // Recognize both heart shapes: translated Unlike labels differ after a Like.
+            if (
+                ['Like', 'Unlike'].includes(label) ||
+                path.startsWith('M16.792 3.904') ||
+                path.startsWith('M34.6 3.1c-4.5 0-7.9 1.8-10.6 5.6')
+            )
+                return 'like';
             if (label === 'Comment' || path.startsWith('M20.656 17.008')) return 'comment';
             const points = icon
                 .querySelector('polygon')
