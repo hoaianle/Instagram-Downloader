@@ -253,12 +253,19 @@ const appState = Object.freeze(
             const reactRoot = Array.from(document.body.querySelectorAll('[id]')).find((elem) =>
                 elem.id.startsWith('mount'),
             );
+            let tabChatWrapperObserver = null;
+            function disconnectTabChatWrapperObserver() {
+                tabChatWrapperObserver?.disconnect();
+                tabChatWrapperObserver = null;
+            }
             const rootObserver = new MutationObserver(() => {
                 const chatTabsRootContent = document.querySelector('[data-pagelet="IGDChatTabsRootContentOffMsys"]');
                 if (!chatTabsRootContent) {
                     return;
                 }
-                const tabChatWrapperObserver = new MutationObserver(() => {
+                // Avoid stacking multiple observers when the root observer re-attaches after navigation
+                disconnectTabChatWrapperObserver();
+                tabChatWrapperObserver = new MutationObserver(() => {
                     // F you Instagram
                     const tabChatWrapper = chatTabsRootContent.querySelector(
                         '[style*="--x-height"][style*="--x-width"]',
@@ -296,6 +303,7 @@ const appState = Object.freeze(
                 if (currentPath.startsWith('/direct')) {
                     hideExtension();
                     rootObserver.disconnect();
+                    disconnectTabChatWrapperObserver();
                 } else {
                     rootObserver.observe(reactRoot, {
                         // attributes: true,
