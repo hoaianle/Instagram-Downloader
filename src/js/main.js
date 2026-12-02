@@ -247,37 +247,70 @@ const appState = Object.freeze(
             updateButtonVisibility();
         }
         function handleChatTab() {
-            const reactRoot = document.body.querySelector('[id]');
+            // Only observe on non-`/direct` routes
+            // 1. Attach the root observer first to get the `tabChatWrapper`
+            // 2. Observe the `tabChatWrapper` for better performance
+            const reactRoot = Array.from(document.body.querySelectorAll('[id]')).find((elem) =>
+                elem.id.startsWith('mount'),
+            );
+            let tabChatWrapperObserver = null;
+            function disconnectTabChatWrapperObserver() {
+                tabChatWrapperObserver?.disconnect();
+                tabChatWrapperObserver = null;
+            }
             const rootObserver = new MutationObserver(() => {
-                const chatTabsRootContent = document.querySelector('[data-pagelet="IGDChatTabsRootContent"]');
+                const chatTabsRootContent = document.querySelector('[data-pagelet="IGDChatTabsRootContentOffMsys"]');
                 if (!chatTabsRootContent) {
                     return;
                 }
-                const tabChatWrapper = chatTabsRootContent.querySelector('[data-visualcompletion="ignore"]')
-                    .childNodes[0];
-                if (tabChatWrapper.childNodes.length > 1) {
-                    // This tab will show when you click on Message button
-                    const actualTabChat = tabChatWrapper.lastChild;
-                    // This tab will show when you view someone story and click on avatar on Message button
-                    const singleTabChat = actualTabChat.querySelector('[aria-label]');
-
-                    if (
-                        actualTabChat.checkVisibility({ checkVisibilityCSS: true }) ||
-                        singleTabChat.checkVisibility({ checkVisibilityCSS: true })
-                    ) {
+                // Avoid stacking multiple observers when the root observer re-attaches after navigation
+                disconnectTabChatWrapperObserver();
+                tabChatWrapperObserver = new MutationObserver(() => {
+                    // F you Instagram
+                    const tabChatWrapper = chatTabsRootContent.querySelector(
+                        '[style*="--x-height"][style*="--x-width"]',
+                    );
+                    if (!tabChatWrapper) {
+                        showExtension();
+                        return;
+                    }
+                    if (tabChatWrapper.checkVisibility({ checkVisibilityCSS: true })) {
                         hideExtension();
                     } else {
                         showExtension();
                     }
-                } else {
-                    showExtension();
-                }
+                });
+                tabChatWrapperObserver.observe(chatTabsRootContent, {
+                    attributes: true,
+                    childList: true,
+                    subtree: true,
+                });
+                rootObserver.disconnect();
             });
 
-            rootObserver.observe(reactRoot, {
-                // attributes: true,
-                childList: true,
-                subtree: true,
+            if (!window.location.pathname.startsWith('/direct')) {
+                rootObserver.observe(reactRoot, {
+                    // attributes: true,
+                    childList: true,
+                    subtree: true,
+                });
+            }
+            navigation.addEventListener('navigate', (e) => {
+                if (e.destination.url?.startsWith('blob')) {
+                    return;
+                }
+                const currentPath = new URL(e.destination.url).pathname;
+                if (currentPath.startsWith('/direct')) {
+                    hideExtension();
+                    rootObserver.disconnect();
+                    disconnectTabChatWrapperObserver();
+                } else {
+                    rootObserver.observe(reactRoot, {
+                        // attributes: true,
+                        childList: true,
+                        subtree: true,
+                    });
+                }
             });
         }
         const handleTheme = new MutationObserver(setTheme);
