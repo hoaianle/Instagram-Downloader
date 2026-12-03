@@ -274,7 +274,7 @@ const appState = Object.freeze(
                         showExtension();
                         return;
                     }
-                    if (tabChatWrapper.checkVisibility({ checkVisibilityCSS: true })) {
+                    if (tabChatWrapper.checkVisibility()) {
                         hideExtension();
                     } else {
                         showExtension();
