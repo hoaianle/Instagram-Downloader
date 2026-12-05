@@ -247,71 +247,71 @@ const appState = Object.freeze(
             updateButtonVisibility();
         }
         function handleChatTab() {
-            // Only observe on non-`/direct` routes
-            // 1. Attach the root observer first to get the `tabChatWrapper`
-            // 2. Observe the `tabChatWrapper` for better performance
-            const reactRoot = Array.from(document.body.querySelectorAll('[id]')).find((elem) =>
-                elem.id.startsWith('mount'),
-            );
-            let tabChatWrapperObserver = null;
-            function disconnectTabChatWrapperObserver() {
-                tabChatWrapperObserver?.disconnect();
-                tabChatWrapperObserver = null;
-            }
-            const rootObserver = new MutationObserver(() => {
-                const chatTabsRootContent = document.querySelector('[data-pagelet="IGDChatTabsRootContentOffMsys"]');
-                if (!chatTabsRootContent) {
-                    return;
-                }
-                // Avoid stacking multiple observers when the root observer re-attaches after navigation
-                disconnectTabChatWrapperObserver();
-                tabChatWrapperObserver = new MutationObserver(() => {
-                    // F you Instagram
-                    const tabChatWrapper = chatTabsRootContent.querySelector(
-                        '[style*="--x-height"][style*="--x-width"]',
-                    );
-                    if (!tabChatWrapper) {
-                        showExtension();
-                        return;
-                    }
-                    if (tabChatWrapper.checkVisibility()) {
-                        hideExtension();
-                    } else {
-                        showExtension();
-                    }
-                });
-                tabChatWrapperObserver.observe(chatTabsRootContent, {
-                    attributes: true,
-                    childList: true,
-                    subtree: true,
-                });
-                rootObserver.disconnect();
-            });
+            // Hide the extension while Instagram's floating DM chat tab is open, and always on `/direct`.
+            // Instagram mounts/unmounts the chat pagelet freely, so never cache its nodes: re-query on
+            // every (frame-throttled) check, after layout has settled.
+            const reactRoot =
+                Array.from(document.body.querySelectorAll('[id]')).find((elem) => elem.id.startsWith('mount')) ??
+                document.body;
+            // F you Instagram
+            const WRAPPER_SELECTOR =
+                '[data-pagelet="IGDChatTabsRootContentOffMsys"] [style*="--x-height"][style*="--x-width"]';
+            const observedWrappers = new Set();
+            const resizeObserver = new ResizeObserver(() => scheduleCheck());
+            let pendingCheckFrameId = 0;
 
-            if (!window.location.pathname.startsWith('/direct')) {
-                rootObserver.observe(reactRoot, {
-                    // attributes: true,
-                    childList: true,
-                    subtree: true,
-                });
+            function isElementVisible(element) {
+                if (!element.isConnected) return false;
+                if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+                const rect = element.getBoundingClientRect();
+                return (
+                    rect.width > 1 &&
+                    rect.height > 1 &&
+                    rect.bottom > 0 &&
+                    rect.right > 0 &&
+                    rect.top < window.innerHeight &&
+                    rect.left < window.innerWidth
+                );
             }
-            navigation.addEventListener('navigate', (e) => {
-                if (e.destination.url?.startsWith('blob')) {
+            function check() {
+                if (window.location.pathname.startsWith('/direct')) {
+                    if (!appState.extensionHidden) hideExtension();
                     return;
                 }
-                const currentPath = new URL(e.destination.url).pathname;
-                if (currentPath.startsWith('/direct')) {
-                    hideExtension();
-                    rootObserver.disconnect();
-                    disconnectTabChatWrapperObserver();
-                } else {
-                    rootObserver.observe(reactRoot, {
-                        // attributes: true,
-                        childList: true,
-                        subtree: true,
-                    });
+                const wrappers = new Set(document.querySelectorAll(WRAPPER_SELECTOR));
+                for (const element of observedWrappers) {
+                    if (!wrappers.has(element)) {
+                        resizeObserver.unobserve(element);
+                        observedWrappers.delete(element);
+                    }
                 }
+                for (const element of wrappers) {
+                    if (!observedWrappers.has(element)) {
+                        resizeObserver.observe(element);
+                        observedWrappers.add(element);
+                    }
+                }
+                const chatOpen = [...wrappers].some(isElementVisible);
+                if (chatOpen !== appState.extensionHidden) {
+                    chatOpen ? hideExtension() : showExtension();
+                }
+            }
+            function scheduleCheck() {
+                cancelAnimationFrame(pendingCheckFrameId);
+                pendingCheckFrameId = requestAnimationFrame(check);
+            }
+
+            new MutationObserver(scheduleCheck).observe(reactRoot, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['style', 'class', 'hidden'],
             });
+            reactRoot.addEventListener('transitionend', scheduleCheck);
+            reactRoot.addEventListener('animationend', scheduleCheck);
+            window.addEventListener('resize', scheduleCheck);
+            navigation.addEventListener('navigatesuccess', scheduleCheck);
+            scheduleCheck();
         }
         const handleTheme = new MutationObserver(setTheme);
         const handleVideo = new MutationObserver(pauseVideo);
