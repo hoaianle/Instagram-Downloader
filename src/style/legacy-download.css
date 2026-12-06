@@ -50,7 +50,7 @@
     font-weight: 600;
     background: rgba(255, 255, 255, 0.8);
     backdrop-filter: blur(4px);
-    position: absolute;
+    position: relative;
     padding: 0px 18px;
     z-index: 10;
     cursor: pointer;
@@ -74,16 +74,16 @@
 
 .display-container > .media-container {
     width: inherit;
-    height: inherit;
+    height: calc(100% - 8%); /* minus title height */
     max-width: inherit;
     max-height: inherit;
-    padding-top: calc(8% / 3 * 5);
     display: flex;
+    position: relative;
     flex-direction: column;
     align-items: center;
     overflow-x: hidden;
     overflow-y: auto;
-    scrollbar-gutter: stable;
+    scrollbar-gutter: stable both-edges;
     scrollbar-width: thin;
     scrollbar-color: rgb(var(--ig-secondary-text, 115, 115, 115)) rgb(var(--ig-primary-background, 255, 255, 255));
     z-index: 0;
@@ -124,7 +124,7 @@
 
 .display-container > .media-container > div {
     position: relative;
-    width: 90%;
+    width: 95%;
     height: fit-content;
     margin-bottom: 10px;
     transition: 0.5s;
