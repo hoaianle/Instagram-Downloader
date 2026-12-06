@@ -1,0 +1,157 @@
+.igd-story-inline-download,
+.igd-story-inline-download-all {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    padding: 6px;
+    color: #fff;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    outline: none;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition:
+        background-color 120ms ease,
+        opacity 120ms ease;
+}
+
+.igd-story-inline-download:hover,
+.igd-story-inline-download-all:hover {
+    background-color: rgb(255 255 255 / 12%);
+}
+
+.igd-story-inline-download:active,
+.igd-story-inline-download-all:active {
+    opacity: 0.65;
+}
+
+.igd-story-inline-download:focus-visible,
+.igd-story-inline-download-all:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
+}
+
+.igd-story-inline-download > svg,
+.igd-story-inline-download-all > svg {
+    display: block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.igd-story-inline-download > svg {
+    transform: translateY(1px);
+}
+
+.igd-post-inline-download,
+.igd-post-inline-download-all {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 8px;
+    color: rgb(var(--ig-primary-text));
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    outline: none;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition:
+        background-color 120ms ease,
+        opacity 120ms ease;
+}
+
+.igd-post-inline-download:hover,
+.igd-post-inline-download-all:hover {
+    background-color: rgb(var(--ig-secondary-background));
+}
+
+.igd-post-inline-download:active,
+.igd-post-inline-download-all:active {
+    opacity: 0.65;
+}
+
+.igd-post-inline-download:focus-visible,
+.igd-post-inline-download-all:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+}
+
+.igd-post-inline-download > svg,
+.igd-post-inline-download-all > svg {
+    display: block;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+
+.igd-post-inline-download > svg {
+    transform: translateY(1px);
+}
+
+/* Match the reels action column: 24px icon slots followed by 28px of space.
+   Negative margins keep the 40px hit area without changing that rhythm. */
+.igd-post-inline-download-reel {
+    margin: -8px -8px 20px;
+}
+
+.igd-post-inline-download-reel > svg {
+    transform: none;
+}
+
+.igd-story-inline-download::before,
+.igd-story-inline-download-all::before,
+.igd-post-inline-download::before,
+.igd-post-inline-download-all::before {
+    content: '';
+    position: absolute;
+    inset: 1px;
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+    background: conic-gradient(from -90deg, currentColor var(--inline-download-progress, 0%), rgb(255 255 255 / 25%) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 0);
+    transition: opacity 120ms ease;
+}
+
+.igd-post-inline-download::before,
+.igd-post-inline-download-all::before {
+    inset: 2px;
+    background: conic-gradient(
+        from -90deg,
+        currentColor var(--inline-download-progress, 0%),
+        rgba(var(--ig-primary-text), 0.25) 0
+    );
+}
+
+.igd-inline-downloading::before {
+    opacity: 1;
+}
+
+.igd-inline-downloading {
+    cursor: progress;
+}

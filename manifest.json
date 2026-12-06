@@ -22,7 +22,12 @@
                 "src/js/settings/filename-preferences.js",
                 "src/js/settings/settings-ui.js"
             ],
-            "css": ["src/style/style.css"],
+            "css": [
+                "src/style/base.css",
+                "src/style/legacy-download.css",
+                "src/style/inline-download.css",
+                "src/style/settings.css"
+            ],
             "run_at": "document_start"
         },
         {
