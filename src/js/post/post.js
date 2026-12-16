@@ -56,9 +56,35 @@ async function getPostPhotos(shortcode) {
     }
 }
 
+async function getMediaInfo(mediaId) {
+    const apiURL = new URL(`/api/v1/media/${mediaId}/info/`, IG_BASE_URL);
+    try {
+        setPreferredMediaResolutionCookies();
+        const response = await fetch(apiURL.href, getFetchOptions());
+        const json = await response.json();
+        return json.items?.[0] ?? null;
+    } catch (error) {
+        console.log(error);
+        return null;
+    }
+}
+
+/**
+ * The GraphQL post query sometimes returns items with empty `image_versions2.candidates`
+ * (and no `video_versions`), so the media URL is missing.
+ */
+function hasMissingMediaUrls(item) {
+    const items = item['carousel_media'] ?? [item];
+    return items.some((media) => !extractMediaData(media));
+}
+
 async function downloadPostPhotos(shortcode = appState.current.shortcode) {
     if (!shortcode) return null;
-    const json = await getPostPhotos(shortcode);
+    let json = await getPostPhotos(shortcode);
+    const mediaId = json?.pk ?? convertToPostId(shortcode);
+    if (!json || hasMissingMediaUrls(json)) {
+        json = (await getMediaInfo(mediaId)) ?? json;
+    }
     if (!json) return null;
     const data = {
         type: DOWNLOAD_FILENAME_SCOPES.POST,
