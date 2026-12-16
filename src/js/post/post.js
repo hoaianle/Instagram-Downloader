@@ -27,6 +27,23 @@ function convertToShortcode(postId) {
     return shortcode;
 }
 
+// Path-specific cookies take precedence over Instagram's site-wide display values.
+// Serialize matching requests across tabs so cleanup cannot race the next fetch.
+async function fetchPostWithResolution(apiURL, options) {
+    const scope = { path: apiURL.pathname, secure: true };
+    const request = async () => {
+        try {
+            // Expire automatically if the tab closes before cleanup.
+            setPreferredMediaResolutionCookies({ ...scope, expires: new Date(Date.now() + 20000) });
+            return await fetch(apiURL.href, options);
+        } finally {
+            Cookies.remove('wd', scope);
+            Cookies.remove('dpr', scope);
+        }
+    };
+    return navigator.locks ? navigator.locks.request(`igd:resolution:${scope.path}`, request) : request();
+}
+
 async function getPostPhotos(shortcode) {
     const apiURL = new URL('/graphql/query', IG_BASE_URL);
     const fetchOptions = getFetchOptions();
@@ -46,9 +63,8 @@ async function getPostPhotos(shortcode) {
         server_timestamps: true,
     }).toString();
     try {
-        setPreferredMediaResolutionCookies();
-        const respone = await fetch(apiURL.href, fetchOptions);
-        const json = await respone.json();
+        const response = await fetchPostWithResolution(apiURL, fetchOptions);
+        const json = await response.json();
         return json.data['xdt_api__v1__media__shortcode__web_info'].items[0];
     } catch (error) {
         console.log(error);
@@ -59,8 +75,7 @@ async function getPostPhotos(shortcode) {
 async function getMediaInfo(mediaId) {
     const apiURL = new URL(`/api/v1/media/${mediaId}/info/`, IG_BASE_URL);
     try {
-        setPreferredMediaResolutionCookies();
-        const response = await fetch(apiURL.href, getFetchOptions());
+        const response = await fetchPostWithResolution(apiURL, getFetchOptions());
         const json = await response.json();
         return json.items?.[0] ?? null;
     } catch (error) {

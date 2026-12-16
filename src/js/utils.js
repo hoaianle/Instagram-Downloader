@@ -43,13 +43,13 @@ function resetGroupDownloadState() {
  * The Instagram backend determines the maximum image resolution to return
  * based on the `wd` and `dpr` cookies.
  */
-function setPreferredMediaResolutionCookies() {
+function setPreferredMediaResolutionCookies(attributes) {
     // 3840 × 2160
     const width = 3840 / 2;
     const height = 2160 / 2 - 100;
     const dpr = 2; // device pixel ratio
-    Cookies.set('wd', `${width}x${height}`);
-    Cookies.set('dpr', dpr);
+    Cookies.set('wd', `${width}x${height}`, attributes);
+    Cookies.set('dpr', dpr, attributes);
 }
 
 function getFetchOptions() {
