@@ -1,4 +1,4 @@
-const IG_POST_ROOT_QUERY_DOC_ID = '27852811784380813';
+const IG_GRAPHQL_QUERY_POST_DOC_ID = '40696356010007768';
 
 /**
  * Convert `DEw5zA4pybv` to `3544587101035505391`
@@ -44,20 +44,20 @@ async function fetchPostWithResolution(apiURL, options) {
     return navigator.locks ? navigator.locks.request(`igd:resolution:${scope.path}`, request) : request();
 }
 
-async function getPostPhotos(shortcode) {
-    const apiURL = new URL('/graphql/query', IG_BASE_URL);
+async function getPostPhotosFromGraphqlAPI(shortcode) {
+    const apiURL = new URL('/api/graphql', IG_BASE_URL);
     const fetchOptions = getFetchOptions();
     fetchOptions['method'] = 'POST';
     fetchOptions.headers['content-type'] = 'application/x-www-form-urlencoded';
-    fetchOptions.headers['x-fb-friendly-name'] = 'PolarisPostRootQuery';
+    fetchOptions.headers['x-fb-friendly-name'] = 'PolarisPostActionLoadPostQueryShortcodeQuery';
     fetchOptions.body = new URLSearchParams({
         fb_dtsg: getFbDtsg(),
         fb_api_caller_class: 'RelayModern',
-        fb_api_req_friendly_name: 'PolarisPostRootQuery',
-        doc_id: IG_POST_ROOT_QUERY_DOC_ID,
+        fb_api_req_friendly_name: 'PolarisPostActionLoadPostQueryShortcodeQuery',
+        doc_id: IG_GRAPHQL_QUERY_POST_DOC_ID,
         variables: JSON.stringify({
             shortcode,
-            __relay_internal__pv__PolarisShortDramaEnabledrelayprovider: false,
+            __relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider: true,
             __relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider: false,
         }),
         server_timestamps: true,
@@ -72,7 +72,7 @@ async function getPostPhotos(shortcode) {
     }
 }
 
-async function getMediaInfo(mediaId) {
+async function getPostPhotosFromMediaInfoAPI(mediaId) {
     const apiURL = new URL(`/api/v1/media/${mediaId}/info/`, IG_BASE_URL);
     try {
         const response = await fetchPostWithResolution(apiURL, getFetchOptions());
@@ -95,10 +95,10 @@ function hasMissingMediaUrls(item) {
 
 async function downloadPostPhotos(shortcode = appState.current.shortcode) {
     if (!shortcode) return null;
-    let json = await getPostPhotos(shortcode);
+    let json = await getPostPhotosFromGraphqlAPI(shortcode);
     const mediaId = json?.pk ?? convertToPostId(shortcode);
     if (!json || hasMissingMediaUrls(json)) {
-        json = (await getMediaInfo(mediaId)) ?? json;
+        json = (await getPostPhotosFromMediaInfoAPI(mediaId)) ?? json;
     }
     if (!json) return null;
     const data = {
