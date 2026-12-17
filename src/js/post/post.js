@@ -44,7 +44,7 @@ async function fetchPostWithResolution(apiURL, options) {
     return navigator.locks ? navigator.locks.request(`igd:resolution:${scope.path}`, request) : request();
 }
 
-async function getPostPhotos(shortcode) {
+async function getPostPhotosFromGraphqlAPI(shortcode) {
     const apiURL = new URL('/api/graphql', IG_BASE_URL);
     const fetchOptions = getFetchOptions();
     fetchOptions['method'] = 'POST';
@@ -72,7 +72,7 @@ async function getPostPhotos(shortcode) {
     }
 }
 
-async function getMediaInfo(mediaId) {
+async function getPostPhotosFromMediaInfoAPI(mediaId) {
     const apiURL = new URL(`/api/v1/media/${mediaId}/info/`, IG_BASE_URL);
     try {
         const response = await fetchPostWithResolution(apiURL, getFetchOptions());
@@ -95,10 +95,10 @@ function hasMissingMediaUrls(item) {
 
 async function downloadPostPhotos(shortcode = appState.current.shortcode) {
     if (!shortcode) return null;
-    let json = await getPostPhotos(shortcode);
+    let json = await getPostPhotosFromGraphqlAPI(shortcode);
     const mediaId = json?.pk ?? convertToPostId(shortcode);
     if (!json || hasMissingMediaUrls(json)) {
-        json = (await getMediaInfo(mediaId)) ?? json;
+        json = (await getPostPhotosFromMediaInfoAPI(mediaId)) ?? json;
     }
     if (!json) return null;
     const data = {
