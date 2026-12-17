@@ -1,4 +1,4 @@
-const IG_POST_ROOT_QUERY_DOC_ID = '40696356010007768';
+const IG_GRAPHQL_QUERY_POST_DOC_ID = '40696356010007768';
 
 /**
  * Convert `DEw5zA4pybv` to `3544587101035505391`
@@ -54,7 +54,7 @@ async function getPostPhotosFromGraphqlAPI(shortcode) {
         fb_dtsg: getFbDtsg(),
         fb_api_caller_class: 'RelayModern',
         fb_api_req_friendly_name: 'PolarisPostActionLoadPostQueryShortcodeQuery',
-        doc_id: IG_POST_ROOT_QUERY_DOC_ID,
+        doc_id: IG_GRAPHQL_QUERY_POST_DOC_ID,
         variables: JSON.stringify({
             shortcode,
             __relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider: true,
