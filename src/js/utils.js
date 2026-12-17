@@ -687,7 +687,8 @@ function renderMedia(data) {
     }
     const fragment = document.createDocumentFragment();
     data.media.forEach((item, index) => {
-        const itemDate = new Date(item.takenAt * 1000).toISOString().split('T')[0];
+        // Fallback to data date if there is no taken date in item; some new GraphQL APIs don't include it.
+        const itemDate = new Date(item.takenAt ? item.takenAt * 1000 : data.date * 1000).toISOString().split('T')[0];
         const attributes = {
             class: 'media-item',
             src: item.url,

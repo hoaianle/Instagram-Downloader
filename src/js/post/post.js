@@ -1,4 +1,4 @@
-const IG_POST_ROOT_QUERY_DOC_ID = '27852811784380813';
+const IG_POST_ROOT_QUERY_DOC_ID = '40696356010007768';
 
 /**
  * Convert `DEw5zA4pybv` to `3544587101035505391`
@@ -45,19 +45,19 @@ async function fetchPostWithResolution(apiURL, options) {
 }
 
 async function getPostPhotos(shortcode) {
-    const apiURL = new URL('/graphql/query', IG_BASE_URL);
+    const apiURL = new URL('/api/graphql', IG_BASE_URL);
     const fetchOptions = getFetchOptions();
     fetchOptions['method'] = 'POST';
     fetchOptions.headers['content-type'] = 'application/x-www-form-urlencoded';
-    fetchOptions.headers['x-fb-friendly-name'] = 'PolarisPostRootQuery';
+    fetchOptions.headers['x-fb-friendly-name'] = 'PolarisPostActionLoadPostQueryShortcodeQuery';
     fetchOptions.body = new URLSearchParams({
         fb_dtsg: getFbDtsg(),
         fb_api_caller_class: 'RelayModern',
-        fb_api_req_friendly_name: 'PolarisPostRootQuery',
+        fb_api_req_friendly_name: 'PolarisPostActionLoadPostQueryShortcodeQuery',
         doc_id: IG_POST_ROOT_QUERY_DOC_ID,
         variables: JSON.stringify({
             shortcode,
-            __relay_internal__pv__PolarisShortDramaEnabledrelayprovider: false,
+            __relay_internal__pv__PolarisLinksInMediaEnabledrelayprovider: true,
             __relay_internal__pv__PolarisMultiCaptionCarouselEnabledrelayprovider: false,
         }),
         server_timestamps: true,
