@@ -27,8 +27,13 @@ function convertToShortcode(postId) {
     return shortcode;
 }
 
+// Firefox content scripts cannot await the page-owned promise returned by
+// navigator.locks.request (Xray vision), so only use Web Locks where that works.
+const canUseWebLocks = Boolean(navigator.locks?.request) && typeof browser === 'undefined';
+let resolutionRequestQueue = Promise.resolve();
+
 // Path-specific cookies take precedence over Instagram's site-wide display values.
-// Serialize matching requests across tabs so cleanup cannot race the next fetch.
+// Serialize matching requests so cleanup cannot race the next fetch.
 async function fetchPostWithResolution(apiURL, options) {
     const scope = { path: apiURL.pathname, secure: true };
     const request = async () => {
@@ -41,7 +46,10 @@ async function fetchPostWithResolution(apiURL, options) {
             Cookies.remove('dpr', scope);
         }
     };
-    return navigator.locks ? navigator.locks.request(`igd:resolution:${scope.path}`, request) : request();
+    if (canUseWebLocks) return navigator.locks.request(`igd:resolution:${scope.path}`, request);
+    const queued = resolutionRequestQueue.then(request, request);
+    resolutionRequestQueue = queued.catch(() => {});
+    return queued;
 }
 
 async function getPostPhotos(shortcode) {
