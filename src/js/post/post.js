@@ -29,7 +29,9 @@ function convertToShortcode(postId) {
 
 // Firefox content scripts cannot await the page-owned promise returned by
 // navigator.locks.request (Xray vision), so only use Web Locks where that works.
-const canUseWebLocks = Boolean(navigator.locks?.request) && typeof browser === 'undefined';
+// Detect Firefox by URL scheme: Chrome 148+ also exposes `browser` in content scripts.
+const isFirefox = chrome.runtime.getURL('').startsWith('moz-extension://');
+const canUseWebLocks = !isFirefox && typeof navigator.locks?.request === 'function';
 let resolutionRequestQueue = Promise.resolve();
 
 // Path-specific cookies take precedence over Instagram's site-wide display values.
