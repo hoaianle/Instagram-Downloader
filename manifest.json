@@ -26,7 +26,8 @@
                 "src/style/base.css",
                 "src/style/legacy-download.css",
                 "src/style/inline-download.css",
-                "src/style/settings.css"
+                "src/style/settings.css",
+                "src/style/toast.css"
             ],
             "run_at": "document_start"
         },
@@ -50,6 +51,7 @@
             "matches": ["https://www.instagram.com/*"],
             "js": [
                 "src/js/global/utils.js",
+                "src/js/global/toast-handler.js",
                 "src/js/global/home-scroll-handler.js",
                 "src/js/global/stories-view-handler.js",
                 "src/js/global/post-modal-view-handler.js",

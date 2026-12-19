@@ -6,6 +6,120 @@ function saveFile(blob, fileName) {
     URL.revokeObjectURL(a.href);
 }
 
+const TOAST_DEFAULT_DURATION = 3200;
+const TOAST_TRANSITION_DURATION = 200;
+
+/**
+ * Show a transient notification styled like Instagram's native toast.
+ *
+ * @param {string} message Text displayed in the toast; trimmed and required.
+ * @param {{ duration?: number }} [options] `duration` is in milliseconds (default: 3200).
+ */
+function showToast(message, { duration = TOAST_DEFAULT_DURATION } = {}) {
+    const text = String(message ?? '').trim();
+    if (!text) return;
+
+    let container = document.querySelector('.igd-toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'igd-toast-container';
+        container.setAttribute('aria-live', 'polite');
+        container.setAttribute('aria-atomic', 'true');
+        (document.body || document.documentElement).appendChild(container);
+    }
+
+    clearTimeout(container._igdToastHideTimer);
+    clearTimeout(container._igdToastRemoveTimer);
+
+    const previousToast = container.querySelector('.igd-toast');
+    if (previousToast) previousToast.remove();
+
+    const toast = document.createElement('div');
+    toast.className = 'igd-toast';
+    toast.setAttribute('role', 'status');
+    toast.textContent = text;
+    container.appendChild(toast);
+
+    // Force a reflow so the entry transition plays even on rapid consecutive calls.
+    toast.getBoundingClientRect();
+    toast.classList.add('igd-toast--visible');
+
+    container._igdToastHideTimer = setTimeout(
+        () => {
+            toast.classList.remove('igd-toast--visible');
+            container._igdToastRemoveTimer = setTimeout(() => toast.remove(), TOAST_TRANSITION_DURATION);
+        },
+        Math.max(0, Number(duration) || 0),
+    );
+}
+
+/**
+ * Show a toast using Instagram's native toast system when available.
+ * Falls back to `showToast()` if Instagram's internal toast API cannot be reached.
+ *
+ * @param {string} message Text displayed in the toast; trimmed and required.
+ * @param {{ duration?: number, actionText?: string, actionHandler?: () => void }} [options]
+ *   `duration` is in milliseconds (default: 3200).
+ * @returns {boolean} `true` if a native Instagram toast was shown, `false` if it fell back.
+ */
+function showNativeIGToast(message, { duration = TOAST_DEFAULT_DURATION, actionText, actionHandler } = {}) {
+    const text = String(message ?? '').trim();
+    if (!text) return false;
+
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const ms = Math.max(0, Number(duration) || 0);
+    const toastActionText = actionText ? String(actionText) : '';
+    let handled = false;
+
+    const onResult = (event) => {
+        if (event.detail?.requestId !== requestId) return;
+        handled = Boolean(event.detail.handled);
+    };
+
+    let actionTimer = 0;
+    let onAction = null;
+    const cleanupAction = () => {
+        if (!onAction) return;
+        clearTimeout(actionTimer);
+        window.removeEventListener('igdNativeToastAction', onAction);
+        onAction = null;
+    };
+    if (toastActionText && typeof actionHandler === 'function') {
+        onAction = (event) => {
+            if (event.detail?.requestId !== requestId) return;
+            cleanupAction();
+            try {
+                actionHandler();
+            } catch (error) {
+                console.log(error);
+            }
+        };
+        window.addEventListener('igdNativeToastAction', onAction);
+    }
+
+    window.addEventListener('igdShowNativeToastResult', onResult);
+    window.dispatchEvent(
+        new CustomEvent('igdShowNativeToast', {
+            detail: {
+                requestId,
+                text,
+                duration: ms,
+                actionText: toastActionText,
+            },
+        }),
+    );
+    window.removeEventListener('igdShowNativeToastResult', onResult);
+
+    if (!handled) {
+        cleanupAction();
+        // Fallback
+        showToast(text, { duration: ms });
+        return false;
+    }
+    if (onAction) actionTimer = setTimeout(cleanupAction, Math.max(ms, 5000) + 1000);
+    return true;
+}
+
 function setButtonProgress(button, percent) {
     const value = Math.max(0, Math.min(100, Number(percent) || 0));
     if (!button.dataset.defaultLabel) button.dataset.defaultLabel = button.textContent;
