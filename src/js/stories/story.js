@@ -1,6 +1,6 @@
-const IG_SEARCHBOX_PREFECTHABLE_QUERY_DOC_ID = '27706427925724183';
-const IG_STORIES_REELS_QUERY_DOC_ID = '28262315486766731';
-const IG_STORIES_HIGHLIGHTS_QUERY_DOC_ID = '28325328583775973';
+const IG_GRAPHQL_SEARCHBOX_PREFECTHABLE_QUERY_DOC_ID = '27706427925724183';
+const IG_GRAPHQL_STORIES_REELS_QUERY_DOC_ID = '29558612610465144';
+const IG_GRAPHQL_STORIES_HIGHLIGHTS_QUERY_DOC_ID = '40631930563117703';
 
 function getUserIdFromLoadedStory(username) {
     return new Promise((resolve) => {
@@ -22,7 +22,7 @@ function getUserIdFromLoadedStory(username) {
     });
 }
 
-async function getUserIdFromSearch(username) {
+async function getUserIdFromGraphqlAPI(username) {
     const query = String(username || appState.current.username || '').trim();
     if (!query) return '';
     if (appCache.userIdsCache.has(query)) {
@@ -35,7 +35,7 @@ async function getUserIdFromSearch(username) {
         return loadedId;
     }
     try {
-        const apiURL = new URL('/graphql/query', IG_BASE_URL);
+        const apiURL = new URL('/api/graphql', IG_BASE_URL);
         const fetchOptions = getFetchOptions();
         fetchOptions['method'] = 'POST';
         fetchOptions.headers['content-type'] = 'application/x-www-form-urlencoded';
@@ -44,7 +44,7 @@ async function getUserIdFromSearch(username) {
             fb_dtsg: getFbDtsg(),
             fb_api_caller_class: 'RelayModern',
             fb_api_req_friendly_name: 'PolarisSearchBoxRefetchableQuery',
-            doc_id: IG_SEARCHBOX_PREFECTHABLE_QUERY_DOC_ID,
+            doc_id: IG_GRAPHQL_SEARCHBOX_PREFECTHABLE_QUERY_DOC_ID,
             variables: JSON.stringify({
                 data: {
                     context: 'blended',
@@ -79,10 +79,10 @@ async function getUserIdFromSearch(username) {
     return '';
 }
 
-async function getStoryPhotos(userId) {
+async function getStoryPhotosFromGraphqlAPI(userId) {
     try {
         setPreferredMediaResolutionCookies();
-        const apiURL = new URL('/graphql/query', IG_BASE_URL);
+        const apiURL = new URL('/api/graphql', IG_BASE_URL);
         const fetchOptions = getFetchOptions();
         fetchOptions['method'] = 'POST';
         fetchOptions.headers['content-type'] = 'application/x-www-form-urlencoded';
@@ -91,13 +91,14 @@ async function getStoryPhotos(userId) {
             fb_dtsg: getFbDtsg(),
             fb_api_caller_class: 'RelayModern',
             fb_api_req_friendly_name: 'PolarisStoriesV3ReelPageGalleryQuery',
-            doc_id: IG_STORIES_REELS_QUERY_DOC_ID,
+            doc_id: IG_GRAPHQL_STORIES_REELS_QUERY_DOC_ID,
             variables: JSON.stringify({
                 initial_reel_id: userId,
                 reel_ids: [userId],
                 first: 3,
                 last: 2,
                 __relay_internal__pv__PolarisCommunityNoteStoriesLabelEnabledrelayprovider: true,
+                __relay_internal__pv__PolarisLegalReportEnabledrelayprovider: false,
             }),
             server_timestamps: true,
         }).toString();
@@ -113,7 +114,7 @@ async function getStoryPhotos(userId) {
 async function getHighlightStory(highlightsId) {
     try {
         setPreferredMediaResolutionCookies();
-        const apiURL = new URL('/graphql/query', IG_BASE_URL);
+        const apiURL = new URL('/api/graphql', IG_BASE_URL);
         const fetchOptions = getFetchOptions();
         fetchOptions['method'] = 'POST';
         fetchOptions.headers['content-type'] = 'application/x-www-form-urlencoded';
@@ -122,13 +123,14 @@ async function getHighlightStory(highlightsId) {
             fb_dtsg: getFbDtsg(),
             fb_api_caller_class: 'RelayModern',
             fb_api_req_friendly_name: 'PolarisStoriesV3HighlightsPageQuery',
-            doc_id: IG_STORIES_HIGHLIGHTS_QUERY_DOC_ID,
+            doc_id: IG_GRAPHQL_STORIES_HIGHLIGHTS_QUERY_DOC_ID,
             variables: JSON.stringify({
                 initial_reel_id: `highlight:${highlightsId}`,
                 reel_ids: [`highlight:${highlightsId}`],
                 first: 3,
                 last: 2,
                 __relay_internal__pv__PolarisCommunityNoteStoriesLabelEnabledrelayprovider: true,
+                __relay_internal__pv__PolarisLegalReportEnabledrelayprovider: false,
             }),
             server_timestamps: true,
         }).toString();
@@ -148,9 +150,9 @@ async function downloadStoryPhotos(type = 'stories') {
         json = await getHighlightStory(appState.current.highlights);
     } else {
         const username = String(appState.current.username || '').trim();
-        const userId = await getUserIdFromSearch(username);
+        const userId = await getUserIdFromGraphqlAPI(username);
         if (!userId) return null;
-        json = await getStoryPhotos(userId);
+        json = await getStoryPhotosFromGraphqlAPI(userId);
         if (json?.user?.username?.toLowerCase() !== username.toLowerCase()) return null;
     }
     if (!json?.items?.length) return null;
