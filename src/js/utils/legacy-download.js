@@ -1,0 +1,316 @@
+function setDownloadButtonProgess(button, percent) {
+    const value = Math.max(0, Math.min(100, Number(percent) || 0));
+    if (!button.dataset.defaultLabel) button.dataset.defaultLabel = button.textContent;
+    button.classList.add('loading');
+    button.classList.add('progressing');
+    button.disabled = true;
+    button.style.setProperty('--download-progress', `${value}%`);
+    button.textContent = `${Math.round(value)}%`;
+    button.setAttribute('aria-busy', 'true');
+    button.setAttribute('aria-label', `${button.dataset.defaultLabel} ${Math.round(value)}%`);
+}
+
+function resetDownloadButtonProgess(button) {
+    button.classList.remove('loading');
+    button.classList.remove('progressing');
+    button.disabled = false;
+    button.style.removeProperty('--download-progress');
+    button.textContent = button.dataset.defaultLabel;
+    button.removeAttribute('aria-busy');
+    button.removeAttribute('aria-label');
+}
+
+function setGroupDownloadProgress(activeButton, percent) {
+    document.querySelectorAll('.group-download-media > button').forEach((button) => {
+        button.disabled = true;
+    });
+    setDownloadButtonProgess(activeButton, percent);
+}
+
+function resetGroupDownloadState() {
+    document.querySelectorAll('.group-download-media > button').forEach(resetDownloadButtonProgess);
+}
+
+function resetDownloadState() {
+    const DOWNLOAD_BUTTON = document.querySelector('.download-button');
+    resetDownloadButtonProgess(DOWNLOAD_BUTTON);
+}
+
+async function saveMedia(data, item) {
+    const DOWNLOAD_BUTTON = document.querySelector('.download-button');
+    try {
+        setDownloadButtonProgess(DOWNLOAD_BUTTON, 0);
+        const blob = await fetchBestMediaBlob(item, ({ percent }) => {
+            setDownloadButtonProgess(DOWNLOAD_BUTTON, percent);
+        });
+        saveFile(blob, getMediaFileName(data, item, blob));
+    } catch (error) {
+        console.log(error);
+    } finally {
+        resetDownloadState();
+    }
+}
+
+async function saveAllSelected() {
+    const { data } = appState;
+    const ACTIVE_BUTTON = document.querySelector('.all-download-button');
+    const total = appState.selected.size;
+    let processed = 0;
+    setGroupDownloadProgress(ACTIVE_BUTTON, 0);
+    for (const index of appState.selected) {
+        const item = data.media[index];
+        try {
+            const blob = await fetchBestMediaBlob(item, ({ percent }) => {
+                setGroupDownloadProgress(ACTIVE_BUTTON, ((processed + percent / 100) / total) * 100);
+            });
+            saveFile(blob, getMediaFileName(data, item, blob));
+        } catch (error) {
+            console.log(error);
+        } finally {
+            processed++;
+            setGroupDownloadProgress(ACTIVE_BUTTON, (processed / total) * 100);
+        }
+    }
+    resetGroupDownloadState();
+}
+
+async function saveZip() {
+    const ACTIVE_BUTTON = document.querySelector('.zip-download-button');
+    setGroupDownloadProgress(ACTIVE_BUTTON, 0);
+    const media = Array.from(appState.selected).map((index) => ({ item: appState.data.media[index] }));
+    const zipFileName = getArchiveFileName(appState.data, media[0]?.item);
+    async function fetchSelectedMedia() {
+        let processed = 0;
+        const results = [];
+        const usedNames = new Set();
+        for (const mediaItem of media) {
+            const blob = await fetchBestMediaBlob(mediaItem.item, ({ percent }) => {
+                const downloadPercent = ((processed + percent / 100) / media.length) * 95;
+                setGroupDownloadProgress(ACTIVE_BUTTON, downloadPercent);
+            });
+            results.push({
+                title: getUniqueArchiveEntryName(getMediaFileName(appState.data, mediaItem.item, blob), usedNames),
+                data: blob,
+            });
+            processed++;
+            setGroupDownloadProgress(ACTIVE_BUTTON, (processed / media.length) * 95);
+        }
+        return results;
+    }
+    try {
+        const data = await fetchSelectedMedia();
+        setGroupDownloadProgress(ACTIVE_BUTTON, 96);
+        const blob = await createZip(data);
+        setGroupDownloadProgress(ACTIVE_BUTTON, 100);
+        saveFile(blob, zipFileName);
+        appState.selected.clear();
+        updateSelectedMedia();
+        resetGroupDownloadState();
+    } catch (error) {
+        console.log(error);
+        resetGroupDownloadState();
+    }
+}
+
+function shouldDownload() {
+    if (window.location.pathname === '/' && appState.getFieldChange() !== 'none') {
+        return appState.getFieldChange();
+    }
+    appState.setCurrentShortcode();
+    appState.setCurrentUsername();
+    appState.setCurrentHightlightsId();
+    function getCurrentPage() {
+        const currentPath = window.location.pathname;
+        if (currentPath.match(IG_POST_REGEX)) return 'post';
+        if (currentPath.match(IG_STORY_REGEX)) {
+            if (currentPath.match(IG_HIGHLIGHT_REGEX)) return 'highlights';
+            return 'stories';
+        }
+        if (currentPath === '/') return 'post';
+        return 'none';
+    }
+    const currentPage = getCurrentPage();
+    const valueChange = appState.getFieldChange();
+    if (['highlights', 'stories', 'post'].includes(currentPage)) {
+        if (currentPage === valueChange) return valueChange;
+        if (appState.currentDisplay !== currentPage) return currentPage;
+    }
+    return 'none';
+}
+
+function setDownloadState(state = 'ready') {
+    const DOWNLOAD_BUTTON = document.querySelector('.download-button');
+    const MEDIA_CONTAINER = document.querySelector('.media-container');
+    const options = {
+        ready() {
+            DOWNLOAD_BUTTON.classList.add('loading');
+            DOWNLOAD_BUTTON.textContent = 'Loading...';
+            DOWNLOAD_BUTTON.disabled = true;
+            MEDIA_CONTAINER.replaceChildren();
+        },
+        fail() {
+            resetDownloadState();
+        },
+        success() {
+            DOWNLOAD_BUTTON.disabled = false;
+            appState.setPreviousValues();
+            const photosArray = MEDIA_CONTAINER.querySelectorAll('img , video');
+            let loadedPhotos = 0;
+            function countLoaded() {
+                loadedPhotos++;
+                if (loadedPhotos === photosArray.length) resetDownloadState();
+            }
+            photosArray.forEach((media) => {
+                if (media.tagName === 'IMG') {
+                    media.addEventListener('load', countLoaded);
+                    media.addEventListener('error', countLoaded);
+                } else {
+                    media.addEventListener('loadeddata', countLoaded);
+                    media.addEventListener('abort', countLoaded);
+                }
+            });
+        },
+    };
+    options[state]();
+}
+
+/**
+ * Fetch and render media inside the download panel
+ */
+async function handleFetchAndRenderMedia(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    exitSelectMode();
+    let data = null;
+    const DISPLAY_CONTAINER = document.querySelector('.display-container');
+    const option = shouldDownload();
+    requestAnimationFrame(() => {
+        DISPLAY_CONTAINER.classList.remove('hide');
+        updateDownloadButtonVisibility();
+    });
+    if (option === 'none') return;
+    setDownloadState('ready');
+    if (option === 'post') {
+        data = await downloadPostPhotos();
+    } else {
+        data = await downloadStoryPhotos(option);
+    }
+    if (!data) return setDownloadState('fail');
+    appState.currentDisplay = option;
+    renderMedia(data);
+}
+
+function updateDownloadButtonVisibility() {
+    const DISPLAY_CONTAINER = document.querySelector('.display-container');
+    const GROUP_DOWNLOAD_MEDIA = document.querySelector('.group-download-media');
+    const DOWNLOAD_BUTTON = document.querySelector('.download-button');
+    const panelHidden = DISPLAY_CONTAINER.classList.contains('hide');
+    const panelDisabled = !downloadUiPreferences.shows('panel');
+    const isZipSelecting = appState.isSelecting && appState.selected.size > 0 && !panelHidden;
+    GROUP_DOWNLOAD_MEDIA.classList.toggle('hide', appState.extensionHidden || panelDisabled || !isZipSelecting);
+    DOWNLOAD_BUTTON.classList.toggle('hide', appState.extensionHidden || panelDisabled || isZipSelecting);
+}
+
+function updateSelectedMedia() {
+    const TITLE_CONTAINER = document.querySelector('.title-container').firstElementChild;
+    const DISPLAY_CONTAINER = document.querySelector('.display-container');
+    if (appState.isSelecting) {
+        TITLE_CONTAINER.textContent = `Selected ${appState.selected.size} / ${appState.data?.media.length ?? 0}`;
+    }
+    updateDownloadButtonVisibility();
+    DISPLAY_CONTAINER.querySelectorAll('.media-item').forEach((media, index) => {
+        media.parentElement.querySelector('.overlay').classList.toggle('checked', appState.selected.has(index));
+    });
+}
+
+function exitSelectMode() {
+    const TITLE_CONTAINER = document.querySelector('.title-container').firstElementChild;
+    const DISPLAY_CONTAINER = document.querySelector('.display-container');
+    if (!appState.isSelecting && appState.selected.size === 0) return;
+    appState.isSelecting = false;
+    appState.selected.clear();
+    TITLE_CONTAINER.textContent = 'Media';
+    TITLE_CONTAINER.title = APP_NAME;
+    DISPLAY_CONTAINER.querySelectorAll('.overlay').forEach((element) => {
+        element.classList.remove('show');
+        element.classList.remove('checked');
+    });
+    updateSelectedMedia();
+}
+
+/**
+ * Render media inside download panel
+ */
+function renderMedia(data) {
+    const TITLE_CONTAINER = document.querySelector('.title-container').firstElementChild;
+    const MEDIA_CONTAINER = document.querySelector('.media-container');
+    MEDIA_CONTAINER.replaceChildren();
+    appState.data = data;
+    if (!data) {
+        updateSelectedMedia();
+        return;
+    }
+    const fragment = document.createDocumentFragment();
+    data.media.forEach((item, index) => {
+        // Fallback to data date if there is no taken date in item; some new GraphQL APIs don't include it.
+        const itemDate = new Date(item.takenAt ? item.takenAt * 1000 : data.date * 1000).toISOString().split('T')[0];
+        const attributes = {
+            class: 'media-item',
+            src: item.url,
+            title: `${data.user.username} | ${item.id} | ${itemDate}`,
+            controls: '',
+            // Chrome's native download button bypasses saveMedia and fetches the
+            // signed CDN url directly, which the CDN rejects.
+            controlslist: 'nodownload',
+            'data-format': item.format,
+        };
+        const ITEM_TEMPLATE = `<div>
+				${item.isVideo ? `<video></video>` : '<img/>'}
+				<div class="overlay">✔</div>
+			</div>`;
+        const itemDOM = new DOMParser().parseFromString(ITEM_TEMPLATE, 'text/html').body.firstElementChild;
+        const media = itemDOM.querySelector('img, video');
+        Object.keys(attributes).forEach((key) => {
+            if (item.isVideo) media.setAttribute(key, attributes[key]);
+            else if (key !== 'controls' && key !== 'controlslist') media.setAttribute(key, attributes[key]);
+        });
+        media.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (appState.isSelecting) {
+                appState.toggleSelected(index);
+                updateSelectedMedia();
+            } else {
+                saveMedia(data, item);
+            }
+        });
+        fragment.appendChild(itemDOM);
+    });
+    MEDIA_CONTAINER.appendChild(fragment);
+    TITLE_CONTAINER.textContent = 'Media';
+    TITLE_CONTAINER.title = APP_NAME;
+    updateSelectedMedia();
+    setDownloadState('success');
+}
+
+function handleLongClick(element, shortClickHandler, longClickHandler, delay = 400) {
+    element.addEventListener('mousedown', (e) => {
+        if (e.button === 2) return;
+        let count = 0;
+        const intervalId = setInterval(() => {
+            count = count + 10;
+            if (count >= delay) {
+                clearInterval(intervalId);
+                longClickHandler();
+            }
+        }, 10);
+        element.addEventListener(
+            'mouseup',
+            () => {
+                clearInterval(intervalId);
+                if (count < delay) shortClickHandler();
+            },
+            { once: true },
+        );
+    });
+}

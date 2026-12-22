@@ -73,6 +73,17 @@ function getOriginalMediaFilename(mediaUrl) {
     }
 }
 
+function resolveMediaFormat(mediaUrl) {
+    try {
+        const pathname = new URL(mediaUrl).pathname;
+        const filename = pathname.split('/').pop() || '';
+        const match = filename.match(/\.([a-z0-9]+)$/i);
+        return match ? match[1].toLowerCase() : null;
+    } catch {
+        return null;
+    }
+}
+
 function extractMediaData(item) {
     const isVideo = item['media_type'] !== 1;
     const mediaItems = isVideo ? item['video_versions'] : item['image_versions2']?.candidates;
