@@ -193,6 +193,7 @@ const appState = Object.freeze(
         const IGNORE_FOCUS_ELEMENTS = ['INPUT', 'TEXTAREA'];
         const ESC_EVENT_KEYS = ['Escape', 'C'];
         const DOWNLOAD_EVENT_KEYS = ['D'];
+        const SAVED_ALL_EVENT_KEYS = ['A'];
         const SELECT_EVENT_KEYS = ['S'];
         function setTheme() {
             const isDarkMode =
@@ -334,6 +335,29 @@ const appState = Object.freeze(
             if (e.ctrlKey) return;
             if (DOWNLOAD_EVENT_KEYS.includes(e.key)) {
                 return DOWNLOAD_BUTTON.click();
+            }
+            if (SAVED_ALL_EVENT_KEYS.includes(e.key)) {
+                async function handleSaveAll() {
+                    // Handle normal legacy download flow without showing the display container
+                    exitSelectMode();
+                    let data = null;
+                    const option = shouldDownload();
+                    if (option === 'none') return;
+                    setDownloadState('ready');
+                    if (option === 'post') {
+                        data = await downloadPostPhotos();
+                    } else {
+                        data = await downloadStoryPhotos(option);
+                    }
+                    if (!data) return setDownloadState('fail');
+                    appState.currentDisplay = option;
+                    renderMedia(data);
+                    updateButtonVisibility();
+                    appState.selectAll();
+                    await saveAllSelected();
+                    return;
+                }
+                handleSaveAll().then(() => {});
             }
             if (ESC_EVENT_KEYS.includes(e.key)) {
                 return ESC_BUTTON.click();
