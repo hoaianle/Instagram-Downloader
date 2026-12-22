@@ -34,7 +34,9 @@
         {
             "matches": ["https://www.instagram.com/*"],
             "js": [
-                "src/js/utils.js",
+                "src/js/utils/utils.js",
+                "src/js/utils/inline-download.js",
+                "src/js/utils/legacy-download.js",
                 "src/js/muxer/dash.js",
                 "src/js/muxer/muxer-client.js",
                 "src/js/stories/story-inline-button.js",
