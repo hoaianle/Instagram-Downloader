@@ -176,11 +176,7 @@ const appState = Object.freeze(
                         </p>
                     </div>
                 </div>
-                <button title="Shift+D" class="download-button" data-default-label="Download">Download</button>
-                <div class="group-download-media hide">
-                    <button class="zip-download-button" data-default-label="Save as zip">Save as zip</button>
-                    <button class="all-download-button" data-default-label="Save all">Save all</button>
-                </div>`,
+                <button title="Shift+D" class="download-button" data-default-label="Download">Download</button>`,
             ),
         );
     }
@@ -189,7 +185,6 @@ const appState = Object.freeze(
         const TITLE_CONTAINER = document.querySelector('.title-container').firstElementChild;
         const DISPLAY_CONTAINER = document.querySelector('.display-container');
         const DOWNLOAD_BUTTON = document.querySelector('.download-button');
-        const GROUP_DOWNLOAD_MEDIA = document.querySelector('.group-download-media');
         const IGNORE_FOCUS_ELEMENTS = ['INPUT', 'TEXTAREA'];
         const ESC_EVENT_KEYS = ['Escape', 'C'];
         const DOWNLOAD_EVENT_KEYS = ['D'];
@@ -354,7 +349,7 @@ const appState = Object.freeze(
                     renderMedia(data);
                     updateDownloadButtonVisibility();
                     appState.selectAll();
-                    await saveAllSelected();
+                    await saveSelectedMedia();
                     return;
                 }
                 handleSaveAll().then(() => {});
@@ -374,21 +369,7 @@ const appState = Object.freeze(
             }
         });
         handleLongClick(TITLE_CONTAINER, () => toggleSelectMode(), handleSelectAll);
-        DOWNLOAD_BUTTON.addEventListener('click', handleFetchAndRenderMedia);
-        GROUP_DOWNLOAD_MEDIA.querySelector('.zip-download-button')?.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (appState.isSelecting && appState.selected.size !== 0) {
-                saveZip();
-            }
-        });
-        GROUP_DOWNLOAD_MEDIA.querySelector('.all-download-button')?.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (appState.isSelecting && appState.selected.size !== 0) {
-                saveAllSelected();
-            }
-        });
+        DOWNLOAD_BUTTON.addEventListener('click', handleDownloadButtonClick);
         window.addEventListener('online', () => {
             DISPLAY_CONTAINER.querySelectorAll('img , video').forEach((media) => {
                 // This looks confusing, but it is required to force-reload broken media when the user is online again
@@ -419,14 +400,8 @@ const appState = Object.freeze(
                 currentPath.match(IG_HIGHLIGHT_REGEX)
             ) {
                 DOWNLOAD_BUTTON.setAttribute('style', 'z-index: 1000000;');
-                GROUP_DOWNLOAD_MEDIA.querySelectorAll('button').forEach((button) => {
-                    button.setAttribute('style', 'z-index: 1000000;');
-                });
             } else {
                 DOWNLOAD_BUTTON.removeAttribute('style');
-                GROUP_DOWNLOAD_MEDIA.querySelectorAll('button').forEach((button) => {
-                    button.removeAttribute('style');
-                });
             }
         });
         window.addEventListener('postView', (e) => {
@@ -444,7 +419,7 @@ const appState = Object.freeze(
         }
     }
     function run() {
-        document.querySelectorAll('.display-container, .download-button, .group-download-media').forEach((node) => {
+        document.querySelectorAll('.display-container, .download-button').forEach((node) => {
             node.remove();
         });
         initUI();

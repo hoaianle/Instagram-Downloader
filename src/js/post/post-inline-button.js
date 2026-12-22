@@ -225,11 +225,8 @@
         button.type = 'button';
         button.className = downloadAll ? DOWNLOAD_ALL_BUTTON_CLASS : BUTTON_CLASS;
         button.dataset.postShortcode = shortcode;
-        button.title = downloadAll ? 'Download all post media as ZIP' : 'Download current post media';
-        button.setAttribute(
-            'aria-label',
-            downloadAll ? 'Download all post media as ZIP' : 'Download current post media',
-        );
+        button.title = downloadAll ? 'Download all post media' : 'Download current post media';
+        button.setAttribute('aria-label', downloadAll ? 'Download all post media' : 'Download current post media');
         button.innerHTML = downloadAll
             ? `<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
                     <path d="M4 4h16v4H4zM5 8h14v12H5zM12 10v6m0 0 3-3m-3 3-3-3" />

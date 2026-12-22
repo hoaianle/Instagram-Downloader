@@ -235,6 +235,28 @@
                         </div>
                     </section>
                     <section class="igd-settings-section">
+                        <h3>Multiple downloads</h3>
+                        <p class="igd-settings-help">Choose how downloading several media items at once saves them.</p>
+                        <div class="igd-settings-options igd-settings-options-quality" role="radiogroup" aria-label="Multiple download format">
+                            <label class="igd-settings-option">
+                                <input type="radio" name="igd-bulk-download-mode" value="zip">
+                                <span class="igd-settings-radio"></span>
+                                <span>
+                                    <strong>ZIP file</strong>
+                                    <small>Save all selected media as a single .zip archive</small>
+                                </span>
+                            </label>
+                            <label class="igd-settings-option">
+                                <input type="radio" name="igd-bulk-download-mode" value="files">
+                                <span class="igd-settings-radio"></span>
+                                <span>
+                                    <strong>Separate files</strong>
+                                    <small>Save each media item as its own file</small>
+                                </span>
+                            </label>
+                        </div>
+                    </section>
+                    <section class="igd-settings-section">
                         <h3>Video download quality</h3>
                         <p class="igd-settings-help">Choose between Instagram's highest-quality stream and a more widely compatible video.</p>
                         <div class="igd-settings-options igd-settings-options-quality" role="radiogroup" aria-label="Video download quality">
@@ -326,6 +348,9 @@
         overlay.querySelectorAll('input[name="igd-download-ui-mode"]').forEach((input) => {
             input.addEventListener('change', () => downloadUiPreferences.setMode(input.value));
         });
+        overlay.querySelectorAll('input[name="igd-bulk-download-mode"]').forEach((input) => {
+            input.addEventListener('change', () => bulkDownloadPreferences.setMode(input.value));
+        });
         overlay.querySelectorAll('input[name="igd-video-download-mode"]').forEach((input) => {
             input.addEventListener('change', () => videoDownloadPreferences.setMode(input.value));
         });
@@ -350,6 +375,10 @@
             `input[name="igd-download-ui-mode"][value="${downloadUiPreferences.mode}"]`,
         );
         if (selectedUiMode) selectedUiMode.checked = true;
+        const selectedBulkMode = modal.querySelector(
+            `input[name="igd-bulk-download-mode"][value="${bulkDownloadPreferences.mode}"]`,
+        );
+        if (selectedBulkMode) selectedBulkMode.checked = true;
         const selectedVideoMode = modal.querySelector(
             `input[name="igd-video-download-mode"][value="${videoDownloadPreferences.mode}"]`,
         );
@@ -449,6 +478,13 @@
         window.addEventListener('downloadUiModeChange', () => {
             const modal = document.querySelector(`.${MODAL_CLASS}`);
             const selected = modal?.querySelector(`input[value="${downloadUiPreferences.mode}"]`);
+            if (selected) selected.checked = true;
+        });
+        window.addEventListener('bulkDownloadModeChange', () => {
+            const modal = document.querySelector(`.${MODAL_CLASS}`);
+            const selected = modal?.querySelector(
+                `input[name="igd-bulk-download-mode"][value="${bulkDownloadPreferences.mode}"]`,
+            );
             if (selected) selected.checked = true;
         });
         getSettingsModal();

@@ -208,13 +208,20 @@ async function downloadInlineMedia({
             });
             files.push({ title: getUniqueArchiveEntryName(getMediaFileName(data, item, blob), usedNames), data: blob });
             processed++;
+            if (bulkDownloadPreferences.usesSeparateFiles()) {
+                saveFile(blob, getUniqueArchiveEntryName(getMediaFileName(data, item, blob), usedNames));
+            }
             setInlineDownloadProgress(button, (processed / data.media.length) * 95, operationKey);
         }
 
         setInlineDownloadProgress(button, 96, operationKey);
-        const zip = await createZip(files);
-        setInlineDownloadProgress(button, 100, operationKey);
-        saveFile(zip, getArchiveFileName(data));
+        if (bulkDownloadPreferences.usesZip()) {
+            const zip = await createZip(files);
+            setInlineDownloadProgress(button, 100, operationKey);
+            saveFile(zip, getArchiveFileName(data));
+        } else {
+            setInlineDownloadProgress(button, 100, operationKey);
+        }
     } catch (error) {
         console.log(error);
     } finally {
