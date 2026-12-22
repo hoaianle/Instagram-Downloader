@@ -20,17 +20,6 @@ function resetDownloadButtonProgess(button) {
     button.removeAttribute('aria-label');
 }
 
-function setGroupDownloadProgress(activeButton, percent) {
-    document.querySelectorAll('.group-download-media > button').forEach((button) => {
-        button.disabled = true;
-    });
-    setDownloadButtonProgess(activeButton, percent);
-}
-
-function resetGroupDownloadState() {
-    document.querySelectorAll('.group-download-media > button').forEach(resetDownloadButtonProgess);
-}
-
 function resetDownloadState() {
     const DOWNLOAD_BUTTON = document.querySelector('.download-button');
     resetDownloadButtonProgess(DOWNLOAD_BUTTON);
@@ -51,32 +40,35 @@ async function saveMedia(data, item) {
     }
 }
 
-async function saveAllSelected() {
+async function saveAllSelectedMedia() {
     const { data } = appState;
-    const ACTIVE_BUTTON = document.querySelector('.all-download-button');
+    const DOWNLOAD_BUTTON = document.querySelector('.download-button');
     const total = appState.selected.size;
     let processed = 0;
-    setGroupDownloadProgress(ACTIVE_BUTTON, 0);
-    for (const index of appState.selected) {
-        const item = data.media[index];
-        try {
-            const blob = await fetchBestMediaBlob(item, ({ percent }) => {
-                setGroupDownloadProgress(ACTIVE_BUTTON, ((processed + percent / 100) / total) * 100);
-            });
-            saveFile(blob, getMediaFileName(data, item, blob));
-        } catch (error) {
-            console.log(error);
-        } finally {
-            processed++;
-            setGroupDownloadProgress(ACTIVE_BUTTON, (processed / total) * 100);
+    setDownloadButtonProgess(DOWNLOAD_BUTTON, 0);
+    try {
+        for (const index of appState.selected) {
+            const item = data.media[index];
+            try {
+                const blob = await fetchBestMediaBlob(item, ({ percent }) => {
+                    setDownloadButtonProgess(DOWNLOAD_BUTTON, ((processed + percent / 100) / total) * 100);
+                });
+                saveFile(blob, getMediaFileName(data, item, blob));
+            } catch (error) {
+                console.log(error);
+            } finally {
+                processed++;
+                setDownloadButtonProgess(DOWNLOAD_BUTTON, (processed / total) * 100);
+            }
         }
+    } finally {
+        resetDownloadButtonProgess(DOWNLOAD_BUTTON);
     }
-    resetGroupDownloadState();
 }
 
-async function saveZip() {
-    const ACTIVE_BUTTON = document.querySelector('.zip-download-button');
-    setGroupDownloadProgress(ACTIVE_BUTTON, 0);
+async function saveAllSelectedMediaAsZip() {
+    const DOWNLOAD_BUTTON = document.querySelector('.download-button');
+    setDownloadButtonProgess(DOWNLOAD_BUTTON, 0);
     const media = Array.from(appState.selected).map((index) => ({ item: appState.data.media[index] }));
     const zipFileName = getArchiveFileName(appState.data, media[0]?.item);
     async function fetchSelectedMedia() {
@@ -86,30 +78,36 @@ async function saveZip() {
         for (const mediaItem of media) {
             const blob = await fetchBestMediaBlob(mediaItem.item, ({ percent }) => {
                 const downloadPercent = ((processed + percent / 100) / media.length) * 95;
-                setGroupDownloadProgress(ACTIVE_BUTTON, downloadPercent);
+                setDownloadButtonProgess(DOWNLOAD_BUTTON, downloadPercent);
             });
             results.push({
                 title: getUniqueArchiveEntryName(getMediaFileName(appState.data, mediaItem.item, blob), usedNames),
                 data: blob,
             });
             processed++;
-            setGroupDownloadProgress(ACTIVE_BUTTON, (processed / media.length) * 95);
+            setDownloadButtonProgess(DOWNLOAD_BUTTON, (processed / media.length) * 95);
         }
         return results;
     }
     try {
         const data = await fetchSelectedMedia();
-        setGroupDownloadProgress(ACTIVE_BUTTON, 96);
+        setDownloadButtonProgess(DOWNLOAD_BUTTON, 96);
         const blob = await createZip(data);
-        setGroupDownloadProgress(ACTIVE_BUTTON, 100);
+        setDownloadButtonProgess(DOWNLOAD_BUTTON, 100);
         saveFile(blob, zipFileName);
         appState.selected.clear();
         updateSelectedMedia();
-        resetGroupDownloadState();
     } catch (error) {
         console.log(error);
-        resetGroupDownloadState();
+    } finally {
+        resetDownloadButtonProgess(DOWNLOAD_BUTTON);
     }
+}
+
+async function saveSelectedMedia() {
+    if (!appState.selected.size) return;
+    if (bulkDownloadPreferences.usesZip()) return saveAllSelectedMediaAsZip();
+    return saveAllSelectedMedia();
 }
 
 function shouldDownload() {
@@ -177,9 +175,7 @@ function setDownloadState(state = 'ready') {
 /**
  * Fetch and render media inside the download panel
  */
-async function handleFetchAndRenderMedia(e) {
-    e.preventDefault();
-    e.stopPropagation();
+async function handleFetchAndRenderMedia() {
     exitSelectMode();
     let data = null;
     const DISPLAY_CONTAINER = document.querySelector('.display-container');
@@ -200,15 +196,18 @@ async function handleFetchAndRenderMedia(e) {
     renderMedia(data);
 }
 
+function handleDownloadButtonClick() {
+    if (appState.isSelecting && appState.selected.size > 0) {
+        saveSelectedMedia();
+        return;
+    }
+    handleFetchAndRenderMedia();
+}
+
 function updateDownloadButtonVisibility() {
-    const DISPLAY_CONTAINER = document.querySelector('.display-container');
-    const GROUP_DOWNLOAD_MEDIA = document.querySelector('.group-download-media');
     const DOWNLOAD_BUTTON = document.querySelector('.download-button');
-    const panelHidden = DISPLAY_CONTAINER.classList.contains('hide');
     const panelDisabled = !downloadUiPreferences.shows('panel');
-    const isZipSelecting = appState.isSelecting && appState.selected.size > 0 && !panelHidden;
-    GROUP_DOWNLOAD_MEDIA.classList.toggle('hide', appState.extensionHidden || panelDisabled || !isZipSelecting);
-    DOWNLOAD_BUTTON.classList.toggle('hide', appState.extensionHidden || panelDisabled || isZipSelecting);
+    DOWNLOAD_BUTTON.classList.toggle('hide', appState.extensionHidden || panelDisabled);
 }
 
 function updateSelectedMedia() {

@@ -70,9 +70,7 @@ Multi select lives in the media panel, so you need the panel open - **Legacy** o
 
 - Click the `Media` title bar (or press `S`) to enter select mode. Each thumbnail gets a checkbox overlay.
 - Click thumbnails to select them, or click and hold the `Media` title bar to select/deselect everything at once.
-- In select mode the single `Download` button is replaced by two buttons, both of which act on the selection and stay disabled until at least one item is selected:
-    - `Save as zip` - pack the selected files into a single archive.
-    - `Save all` - save the selected files individually, without archiving.
+- The single `Download` button acts on the selection and uses the **Multiple downloads** setting to save either one ZIP archive or each media item as a separate file.
 
 ## File name templates
 
