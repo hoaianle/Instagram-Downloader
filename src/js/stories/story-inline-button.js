@@ -205,8 +205,8 @@
     function createDownloadAllStoriesButton() {
         return createStoryButton({
             className: DOWNLOAD_ALL_BUTTON_CLASS,
-            title: 'Download all stories as ZIP',
-            ariaLabel: 'Download all stories as ZIP',
+            title: 'Download all stories',
+            ariaLabel: 'Download all stories',
             downloadAll: true,
             icon: `
                 <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
