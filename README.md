@@ -33,7 +33,7 @@ This extension should work fine on the following browsers with `fetch()` API and
 
 Everything is configured in one dialog. Open it from the **Downloader settings** entry that the extension adds to the left sidebar, right below your profile link.
 
-The dialog has two sections, described below: **Download button style** and **File name templates**. Preferences are saved per-browser in `localStorage` and apply immediately, no reload needed.
+The dialog controls **Download button style**, **Multiple downloads**, **Video download quality**, **DASH fallback**, and **File name templates**. Preferences are saved per-browser in `localStorage` and apply immediately, no reload needed.
 
 The dialog follows Instagram's light/dark theme automatically. There is no theme option because the extension mirrors whatever Instagram is already using.
 
@@ -52,8 +52,8 @@ The mode applies instantly - the buttons and panel appear or disappear without a
 ### Modern (inline) buttons
 
 - **Posts** - a download button appears in the post action bar, right after the `Share` button. On the home feed and on post permalinks (`/p/`, `/reel/`, `/reel/`, `/reels/`, `/tv/`).
-- **Carousel posts** - a second button appears to download every slide as a single ZIP archive.
-- **Stories and highlights** - a download button appears next to the play/pause control. A second button shows up when the story has more than one item, to save the whole set as a ZIP.
+- **Carousel posts** - a second button appears to download every slide using the **Multiple downloads** format.
+- **Stories and highlights** - a download button appears next to the play/pause control. A second button shows up when the story has more than one item, to save the whole set using the **Multiple downloads** format.
 
 ### Legacy media panel
 
@@ -71,6 +71,28 @@ Multi select lives in the media panel, so you need the panel open - **Legacy** o
 - Click the `Media` title bar (or press `S`) to enter select mode. Each thumbnail gets a checkbox overlay.
 - Click thumbnails to select them, or click and hold the `Media` title bar to select/deselect everything at once.
 - The single `Download` button acts on the selection and uses the **Multiple downloads** setting to save either one ZIP archive or each media item as a separate file.
+
+### Multiple downloads
+
+Controls how actions that download multiple media items at once save them, including the inline download-all buttons and multi-select downloads from the Legacy media panel:
+
+| Option                 | What you get                                           |
+| ---------------------- | ------------------------------------------------------ |
+| **ZIP file** (default) | Packs the selected media into a single `.zip` archive. |
+| **Separate files**     | Saves each selected media item as its own file.        |
+
+### Video download quality
+
+Choose which video stream the extension downloads:
+
+| Option                 | What you get                                                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Highest quality**    | Downloads the best available DASH video and audio, then muxes them locally without re-encoding. Default on Windows and Linux. |
+| **H.264 (Compatible)** | Downloads Instagram's progressive video for wider player support. Default on macOS.                                           |
+
+### DASH fallback
+
+**Fall back when DASH fails** is enabled by default. If the highest-quality DASH download fails, the extension retries using Instagram's progressive video. The fallback may have a lower resolution or bitrate than the DASH stream.
 
 ## File name templates
 
@@ -145,6 +167,8 @@ Names are cleaned up before they hit disk, so a caption or username can't produc
 - Download the highest-quality DASH video and audio and mux them locally without re-encoding (big thank to [XxfireBall7767](https://github.com/XxfireBall7767)) ✔
 - Support download zip file ✔
 - Configurable download UI: inline buttons, legacy panel, or both (big thank to [XxfireBall7767](https://github.com/XxfireBall7767)) ✔
+- Configurable multiple-download format: ZIP archive or separate files ✔
+- Configurable video quality and DASH fallback ✔
 - Configurable file names with live preview (big thank to [XxfireBall7767](https://github.com/XxfireBall7767)) ✔
 
 ## Customize
@@ -203,16 +227,26 @@ Shortcuts are disabled on DM pages (`/direct`).
 
 Preferences live in `localStorage` under the `instagram.com` origin. Useful for scripting or resetting a broken preference:
 
-| Key                                    | Value                                                       |
-| -------------------------------------- | ----------------------------------------------------------- |
-| `instagramDownloaderUiMode`            | `inline` (default), `panel`, or `both`                      |
-| `instagramDownloaderFilenameTemplates` | JSON object keyed by scope: `post`, `stories`, `highlights` |
-| `instagramDownloaderDateFormat`        | One of the four date formats above                          |
+| Key                                    | Value                                                             |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `instagramDownloaderUiMode`            | `inline` (default), `panel`, or `both`                            |
+| `instagramDownloaderBulkDownloadMode`  | `zip` (default) or `files`                                        |
+| `instagramDownloaderVideoMode`         | `highest` (default on Windows/Linux) or `h264` (default on macOS) |
+| `instagramDownloaderVideoFallback`     | `true` (default) or `false`                                       |
+| `instagramDownloaderFilenameTemplates` | JSON object keyed by scope: `post`, `stories`, `highlights`       |
+| `instagramDownloaderDateFormat`        | One of the four date formats above                                |
 
 For example, to force the Legacy panel without opening the dialog:
 
 ```js
 localStorage.setItem('instagramDownloaderUiMode', 'panel');
+location.reload();
+```
+
+To save multiple selected downloads as separate files instead of a ZIP:
+
+```js
+localStorage.setItem('instagramDownloaderBulkDownloadMode', 'files');
 location.reload();
 ```
 
