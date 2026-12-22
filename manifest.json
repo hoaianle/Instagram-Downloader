@@ -18,6 +18,7 @@
             "matches": ["https://www.instagram.com/*"],
             "js": [
                 "src/js/settings/download-ui-preferences.js",
+                "src/js/settings/bulk-download-preferences.js",
                 "src/js/settings/video-download-preferences.js",
                 "src/js/settings/filename-preferences.js",
                 "src/js/settings/settings-ui.js"
