@@ -1,4 +1,4 @@
-function setButtonProgress(button, percent) {
+function setDownloadButtonProgess(button, percent) {
     const value = Math.max(0, Math.min(100, Number(percent) || 0));
     if (!button.dataset.defaultLabel) button.dataset.defaultLabel = button.textContent;
     button.classList.add('loading');
@@ -10,7 +10,7 @@ function setButtonProgress(button, percent) {
     button.setAttribute('aria-label', `${button.dataset.defaultLabel} ${Math.round(value)}%`);
 }
 
-function resetButtonProgress(button) {
+function resetDownloadButtonProgess(button) {
     button.classList.remove('loading');
     button.classList.remove('progressing');
     button.disabled = false;
@@ -24,24 +24,24 @@ function setGroupDownloadProgress(activeButton, percent) {
     document.querySelectorAll('.group-download-media > button').forEach((button) => {
         button.disabled = true;
     });
-    setButtonProgress(activeButton, percent);
+    setDownloadButtonProgess(activeButton, percent);
 }
 
 function resetGroupDownloadState() {
-    document.querySelectorAll('.group-download-media > button').forEach(resetButtonProgress);
+    document.querySelectorAll('.group-download-media > button').forEach(resetDownloadButtonProgess);
 }
 
 function resetDownloadState() {
     const DOWNLOAD_BUTTON = document.querySelector('.download-button');
-    resetButtonProgress(DOWNLOAD_BUTTON);
+    resetDownloadButtonProgess(DOWNLOAD_BUTTON);
 }
 
 async function saveMedia(data, item) {
     const DOWNLOAD_BUTTON = document.querySelector('.download-button');
     try {
-        setButtonProgress(DOWNLOAD_BUTTON, 0);
+        setDownloadButtonProgess(DOWNLOAD_BUTTON, 0);
         const blob = await fetchBestMediaBlob(item, ({ percent }) => {
-            setButtonProgress(DOWNLOAD_BUTTON, percent);
+            setDownloadButtonProgess(DOWNLOAD_BUTTON, percent);
         });
         saveFile(blob, getMediaFileName(data, item, blob));
     } catch (error) {
@@ -174,7 +174,10 @@ function setDownloadState(state = 'ready') {
     options[state]();
 }
 
-async function handleDownload(e) {
+/**
+ * Fetch and render media inside the download panel
+ */
+async function handleFetchAndRenderMedia(e) {
     e.preventDefault();
     e.stopPropagation();
     exitSelectMode();
@@ -183,7 +186,7 @@ async function handleDownload(e) {
     const option = shouldDownload();
     requestAnimationFrame(() => {
         DISPLAY_CONTAINER.classList.remove('hide');
-        updateButtonVisibility();
+        updateDownloadButtonVisibility();
     });
     if (option === 'none') return;
     setDownloadState('ready');
@@ -197,7 +200,7 @@ async function handleDownload(e) {
     renderMedia(data);
 }
 
-function updateButtonVisibility() {
+function updateDownloadButtonVisibility() {
     const DISPLAY_CONTAINER = document.querySelector('.display-container');
     const GROUP_DOWNLOAD_MEDIA = document.querySelector('.group-download-media');
     const DOWNLOAD_BUTTON = document.querySelector('.download-button');
@@ -214,7 +217,7 @@ function updateSelectedMedia() {
     if (appState.isSelecting) {
         TITLE_CONTAINER.textContent = `Selected ${appState.selected.size} / ${appState.data?.media.length ?? 0}`;
     }
-    updateButtonVisibility();
+    updateDownloadButtonVisibility();
     DISPLAY_CONTAINER.querySelectorAll('.media-item').forEach((media, index) => {
         media.parentElement.querySelector('.overlay').classList.toggle('checked', appState.selected.has(index));
     });
@@ -235,6 +238,9 @@ function exitSelectMode() {
     updateSelectedMedia();
 }
 
+/**
+ * Render media inside download panel
+ */
 function renderMedia(data) {
     const TITLE_CONTAINER = document.querySelector('.title-container').firstElementChild;
     const MEDIA_CONTAINER = document.querySelector('.media-container');

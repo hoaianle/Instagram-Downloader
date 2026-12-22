@@ -133,6 +133,9 @@ function setPreferredMediaResolutionCookies(attributes) {
     Cookies.set('dpr', dpr, attributes);
 }
 
+/**
+ * Default fetch options included with every API call to the Instagram server.
+ */
 function getFetchOptions() {
     return {
         headers: {

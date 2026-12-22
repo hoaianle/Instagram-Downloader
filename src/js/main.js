@@ -241,11 +241,11 @@ const appState = Object.freeze(
             requestAnimationFrame(() => {
                 DISPLAY_CONTAINER.removeAttribute('style');
             });
-            updateButtonVisibility();
+            updateDownloadButtonVisibility();
         }
         function showExtension() {
             appState.extensionHidden = false;
-            updateButtonVisibility();
+            updateDownloadButtonVisibility();
         }
         function handleChatTab() {
             // Hide the extension while Instagram's floating DM chat tab is open, and always on `/direct`.
@@ -352,7 +352,7 @@ const appState = Object.freeze(
                     if (!data) return setDownloadState('fail');
                     appState.currentDisplay = option;
                     renderMedia(data);
-                    updateButtonVisibility();
+                    updateDownloadButtonVisibility();
                     appState.selectAll();
                     await saveAllSelected();
                     return;
@@ -374,7 +374,7 @@ const appState = Object.freeze(
             }
         });
         handleLongClick(TITLE_CONTAINER, () => toggleSelectMode(), handleSelectAll);
-        DOWNLOAD_BUTTON.addEventListener('click', handleDownload);
+        DOWNLOAD_BUTTON.addEventListener('click', handleFetchAndRenderMedia);
         GROUP_DOWNLOAD_MEDIA.querySelector('.zip-download-button')?.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -395,7 +395,7 @@ const appState = Object.freeze(
                 media.src = media.src;
             });
         });
-        window.addEventListener('downloadUiModeChange', updateButtonVisibility);
+        window.addEventListener('downloadUiModeChange', updateDownloadButtonVisibility);
         navigation.addEventListener('navigate', (e) => {
             if (e.destination.url?.startsWith('blob')) {
                 return;
@@ -438,7 +438,7 @@ const appState = Object.freeze(
         });
         setTheme();
         handleChatTab();
-        updateButtonVisibility();
+        updateDownloadButtonVisibility();
         if (window.location.pathname.startsWith('/direct')) {
             hideExtension();
         }
