@@ -16,6 +16,11 @@ This extension should work fine on the following browsers with `fetch()` API and
 
 ## Download and install
 
+### Official Firefox Add-on
+[<img width="172" height="60" alt="get-the-addon" src="https://github.com/user-attachments/assets/a6a4f8a8-4d8b-4c09-8f81-e9e1bee3b018" />
+](https://addons.mozilla.org/en-US/firefox/addon/hoaianle-instagram-downloader/)
+
+### Install from source (Dev mode)
 - Download [latest version](https://github.com/HOAIAN2/Instagram-Downloader/releases) and extract to a folder
 
 ### Chrome or other Chromium browsers
